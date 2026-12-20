@@ -10,7 +10,22 @@ in the `mphotos-svelte` / `mphotos-ui` frontends.
 
 ## [Unreleased]
 
+### Added
+
+- Small versions of the portrait, landscape and natural-size images, with the same
+  proportions and centre crop as the large ones and no EXIF (like `thumbs`):
+  `GET /api/portraits-small/{id}.jpg` (480×600), `/api/landscapes-small/{id}.jpg`
+  (640×335) and `/api/resizes-small/{id}.jpg` (640 wide). They are made at import
+  and on crop/rotate, and removed with the photo. A missing one returns 404, like
+  every image route. **Deploy:** run `mphotos photo generate` once after upgrading
+  to make them for existing photos and videos. **Frontend impact:** new optional
+  routes; use them only after the backend is deployed and `photo generate` has run.
+
 ### Changed
+
+- `photo generate` no longer skips videos completely: it makes any missing small
+  versions from their large ones (their poster frame isn't kept, so the rest can't
+  be remade). Photos are still remade in full from the original.
 
 - The server refuses to start when `auth.password` (with `auth.method: password`),
   `session.authKey` or `session.encKey` is empty, and password login never accepts an
