@@ -15,14 +15,32 @@ var (
 	square    = img.NewOptions(img.ResizeAndCrop, 1200, 1200, true, img.FormatJpeg)
 	portrait  = img.NewOptions(img.ResizeAndCrop, 1080, 1350, true, img.FormatJpeg)
 	resize    = img.NewOptions(img.Resize, 1200, 0, true, img.FormatJpeg)
+
+	// Small versions share their large sibling's proportions and centre crop, so a
+	// frontend can swap one for the other without the picture shifting. No EXIF,
+	// like thumb.
+	portraitSmall  = img.NewOptions(img.ResizeAndCrop, 480, 600, false, img.FormatJpeg)
+	landscapeSmall = img.NewOptions(img.ResizeAndCrop, 640, 335, false, img.FormatJpeg)
+	resizeSmall    = img.NewOptions(img.Resize, 640, 0, false, img.FormatJpeg)
 )
 
 var photoTypes = map[config.PhotoType]img.Options{
-	config.Thumb:     thumb,
-	config.Landscape: landscape,
-	config.Square:    square,
-	config.Portrait:  portrait,
-	config.Resize:    resize,
+	config.Thumb:          thumb,
+	config.Landscape:      landscape,
+	config.Square:         square,
+	config.Portrait:       portrait,
+	config.Resize:         resize,
+	config.PortraitSmall:  portraitSmall,
+	config.LandscapeSmall: landscapeSmall,
+	config.ResizeSmall:    resizeSmall,
+}
+
+// smallFrom maps each small version to the large version of the same shape, which
+// it can be made from when the original source is gone (video posters).
+var smallFrom = map[config.PhotoType]config.PhotoType{
+	config.PortraitSmall:  config.Portrait,
+	config.LandscapeSmall: config.Landscape,
+	config.ResizeSmall:    config.Resize,
 }
 
 func CreateImageDirs() error {
@@ -108,6 +126,35 @@ func GenerateImages(fName string) error {
 	srcFile := config.PhotoFilePath(config.Original, fName)
 	base := strings.TrimSuffix(fName, filepath.Ext(fName))
 	return GenerateImagesFromSource(srcFile, base)
+}
+
+// GenerateMissingSmall makes each small version of <baseName> that has no file yet
+// by resizing the large version of the same shape. Existing files are left alone.
+// It exists for videos, whose poster frame is discarded after import, so their
+// versions can't be remade from a source. Returns how many files it wrote; a small
+// version whose large sibling is missing too is skipped and logged.
+func GenerateMissingSmall(baseName string) (int, error) {
+	made := 0
+	for small, large := range smallFrom {
+		smallPath := config.PhotoFilePath(small, baseName+".jpg")
+		if _, err := os.Stat(smallPath); err == nil {
+			continue
+		} else if !os.IsNotExist(err) {
+			return made, err
+		}
+		largePath := config.PhotoFilePath(large, baseName+".jpg")
+		if _, err := os.Stat(largePath); err != nil {
+			logger.Warnw("no large version to make small version from", "small", small, "large", large, "name", baseName)
+			continue
+		}
+		// TransformFile wants the destination without an extension.
+		dest := map[string]img.Options{config.PhotoFilePath(small, baseName): photoTypes[small]}
+		if err := img.TransformFile(largePath, dest); err != nil {
+			return made, err
+		}
+		made++
+	}
+	return made, nil
 }
 
 // GenerateImagesFromSource generates the size variants from an explicit source

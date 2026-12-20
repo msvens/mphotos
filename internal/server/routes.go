@@ -53,6 +53,9 @@ func (s *mserver) routes() {
 	s.mGET("/portraits/{name}", s.handlePortrait)
 	s.mGET("/landscapes/{name}", s.handleLandscape)
 	s.mGET("/resizes/{name}", s.handleResize)
+	s.mGET("/portraits-small/{name}", s.handlePortraitSmall)
+	s.mGET("/landscapes-small/{name}", s.handleLandscapeSmall)
+	s.mGET("/resizes-small/{name}", s.handleResizeSmall)
 
 	s.mPUT("/login", s.mResponse(s.handleLogin))
 	s.mGET("/login/google", s.handleGoogleLoginRedirect)

@@ -20,13 +20,17 @@ import (
 	"github.com/msvens/mphotos/internal/config"
 	"github.com/msvens/mphotos/internal/dao"
 	"github.com/spf13/cobra"
+	"path/filepath"
+	"strings"
 )
 
 // photosCmd represents the photos command
 var photosCmd = &cobra.Command{
 	Use:   "generate",
-	Short: "Generate any missing photos",
-	Long:  `This commands goes through all photos and generates new cropped versions of them`,
+	Short: "Regenerate image versions",
+	Long: `Regenerates every size version of every photo from its original. Videos keep
+their versions (their poster frame is not stored) but get any missing small
+versions made from their large ones.`,
 	Run: func(cmd *cobra.Command, args []string) {
 		fmt.Println("generate photos crops")
 		if err := config.InitConfig(); err != nil {
@@ -48,18 +52,29 @@ var photosCmd = &cobra.Command{
 			return
 		}
 
+		numPhotos, numVideoFiles := 0, 0
 		for _, photo := range photos {
-			// Video thumbnails come from an extracted poster frame, not the stored
-			// mp4, so the image pipeline can't regenerate them here. Skip videos
-			// (poster re-extraction is a future enhancement).
+			// A video's versions come from a poster frame that is discarded after
+			// import, so they can't be remade here. Only fill in the small versions
+			// it lacks, from its large ones (poster re-extraction is a future
+			// enhancement).
 			if photo.Kind == dao.KindVideo {
+				base := strings.TrimSuffix(photo.FileName, filepath.Ext(photo.FileName))
+				made, err := dao.GenerateMissingSmall(base)
+				if err != nil {
+					fmt.Println(err)
+					return
+				}
+				numVideoFiles += made
 				continue
 			}
 			if err = dao.GenerateImages(photo.FileName); err != nil {
 				fmt.Println(err)
 				return
 			}
+			numPhotos++
 		}
+		fmt.Printf("regenerated %d photos, added %d small video versions\n", numPhotos, numVideoFiles)
 	},
 }
 

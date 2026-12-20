@@ -19,6 +19,12 @@ const (
 	Square
 	Portrait
 	Resize
+	// Small versions of the shapes above: same proportions and centre crop, for
+	// lists and cards where the large file would be wasted bytes. Thumb is the
+	// small square.
+	PortraitSmall
+	LandscapeSmall
+	ResizeSmall
 )
 
 const CameraDir = "camera"
@@ -31,6 +37,10 @@ var photoTypeDirNames = map[PhotoType]string{
 	Square:    "square",
 	Portrait:  "portrait",
 	Resize:    "resize",
+
+	PortraitSmall:  "portrait-small",
+	LandscapeSmall: "landscape-small",
+	ResizeSmall:    "resize-small",
 }
 
 func (pt PhotoType) String() string {

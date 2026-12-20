@@ -149,3 +149,15 @@ func (s *mserver) handleSquare(w http.ResponseWriter, r *http.Request) {
 func (s *mserver) handleThumb(w http.ResponseWriter, r *http.Request) {
 	s.handleImg(config.Thumb, w, r)
 }
+
+func (s *mserver) handlePortraitSmall(w http.ResponseWriter, r *http.Request) {
+	s.handleImg(config.PortraitSmall, w, r)
+}
+
+func (s *mserver) handleLandscapeSmall(w http.ResponseWriter, r *http.Request) {
+	s.handleImg(config.LandscapeSmall, w, r)
+}
+
+func (s *mserver) handleResizeSmall(w http.ResponseWriter, r *http.Request) {
+	s.handleImg(config.ResizeSmall, w, r)
+}
